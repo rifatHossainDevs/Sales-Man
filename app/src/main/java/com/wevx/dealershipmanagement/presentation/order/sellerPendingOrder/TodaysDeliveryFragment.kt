@@ -7,6 +7,8 @@ import com.wevx.dealershipmanagement.core.common.BaseFragment
 import com.wevx.dealershipmanagement.databinding.FragmentTodaysDeliveryBinding
 import com.wevx.dealershipmanagement.presentation.adapter.PendingOrderOfSellerAdapter
 import com.wevx.dealershipmanagement.presentation.auth.profile.GetProfileViewModel
+import com.wevx.dealershipmanagement.presentation.orderDetails.OrderDetailsViewModel
+import com.wevx.dealershipmanagement.utils.InvoiceDialogHelper
 import com.wevx.dealershipmanagement.utils.TokenManager
 import com.wevx.dealershipmanagement.utils.collectInLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -17,8 +19,11 @@ class TodaysDeliveryFragment : BaseFragment<FragmentTodaysDeliveryBinding>(
 ), PendingOrderOfSellerAdapter.SellerPendingOrderHandleClickListener {
     private val pendingOderViewModel: SellerPendingOrderViewModel by viewModels()
     private val profileViewModel: GetProfileViewModel by viewModels()
+    private val orderDetailsViewModel: OrderDetailsViewModel by viewModels()
     lateinit var pendingOrderAdapter: PendingOrderOfSellerAdapter
     private var sellerId: String = ""
+    private var pendingInvoiceOrderId: String? = null
+    private var pendingInvoiceCustomerId: String = ""
 
     override fun setAllClickListener() {
         val tokenManager = TokenManager(requireContext())
@@ -36,6 +41,35 @@ class TodaysDeliveryFragment : BaseFragment<FragmentTodaysDeliveryBinding>(
     override fun allObserver() {
         profileObserver()
         pendingOrderObserver()
+        invoiceDetailsObserver()
+    }
+
+    private fun invoiceDetailsObserver() {
+        orderDetailsViewModel.orderDetailsStateDemo.collectInLifecycle(viewLifecycleOwner) { state ->
+            val targetId = pendingInvoiceOrderId ?: return@collectInLifecycle
+            if (state.loading) {
+                loading.show()
+                return@collectInLifecycle
+            }
+            loading.dismiss()
+            state.error?.let {
+                pendingInvoiceOrderId = null
+                android.widget.Toast.makeText(
+                    requireContext(),
+                    "Unable to load invoice: $it",
+                    android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+            state.data?.data?.let { orderData ->
+                pendingInvoiceOrderId = null
+                InvoiceDialogHelper.showInvoiceDialog(
+                    context = requireContext(),
+                    order = orderData
+                ) {
+                    selectPendingOrder(targetId, pendingInvoiceCustomerId)
+                }
+            }
+        }
     }
 
     private fun pendingOrderObserver() {
@@ -89,5 +123,11 @@ class TodaysDeliveryFragment : BaseFragment<FragmentTodaysDeliveryBinding>(
                 customerId
             )
         findNavController().navigate(action)
+    }
+
+    override fun viewSellerOrderInvoice(orderId: String, customerId: String) {
+        pendingInvoiceOrderId = orderId
+        pendingInvoiceCustomerId = customerId
+        orderDetailsViewModel.getOderDetailsDEMO(orderId)
     }
 }

@@ -22,6 +22,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import com.bumptech.glide.Glide
@@ -29,6 +30,7 @@ import com.github.dhaval2404.imagepicker.ImagePicker
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.wevx.dealershipmanagement.R
 import com.wevx.dealershipmanagement.core.common.Resource
+import com.wevx.dealershipmanagement.data.remote.auth.AuthApiService
 import com.wevx.dealershipmanagement.data.service.LocationForegroundService
 import com.wevx.dealershipmanagement.databinding.ActivityMainBinding
 import com.wevx.dealershipmanagement.databinding.ChangeProfileImageBottomSheetBinding
@@ -44,7 +46,10 @@ import com.wevx.dealershipmanagement.utils.Constants.PAYMENT_HISTORY
 import com.wevx.dealershipmanagement.utils.Constants.SALES_SUMMARY
 import com.wevx.dealershipmanagement.utils.Constants.STOCK_AVAILABILITY
 import com.wevx.dealershipmanagement.utils.Constants.TODAYS_DELIVERY
+import com.wevx.dealershipmanagement.utils.SharedData
 import com.wevx.dealershipmanagement.utils.TokenManager
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 import com.wevx.dealershipmanagement.utils.areAllPermissionGranted
 import com.wevx.dealershipmanagement.utils.collectInLifecycle
 import com.wevx.dealershipmanagement.utils.requestPermission
@@ -59,6 +64,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navController: NavController
     private val profileViewModel: GetProfileViewModel by viewModels()
 
+    @Inject
+    lateinit var authApiService: AuthApiService
+
     private val logoutViewModel: LogoutViewModel by viewModels()
     private lateinit var token: String
 
@@ -70,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bottomSheetDialog: BottomSheetDialog
     private lateinit var permissionRequest: ActivityResultLauncher<Array<String>>
     private lateinit var locationServicePermissionLauncher: ActivityResultLauncher<Array<String>>
+    private lateinit var backgroundLocationPermissionLauncher: ActivityResultLauncher<String>
 
     private lateinit var loading: ProgressDialog
 
@@ -102,6 +111,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupLocationTrackingService() {
+        backgroundLocationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { _ ->
+            LocationForegroundService.startService(this)
+            requestBatteryOptimizationExemptionIfNeeded()
+        }
+
         locationServicePermissionLauncher = registerForActivityResult(
             ActivityResultContracts.RequestMultiplePermissions()
         ) { permissions ->
@@ -109,6 +125,7 @@ class MainActivity : AppCompatActivity() {
                 permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
             if (granted) {
                 LocationForegroundService.startService(this)
+                requestBackgroundLocationIfNeeded()
             }
         }
 
@@ -122,6 +139,7 @@ class MainActivity : AppCompatActivity() {
 
         if (hasLocation) {
             LocationForegroundService.startService(this)
+            requestBackgroundLocationIfNeeded()
         } else {
             val permsToRequest = mutableListOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -131,6 +149,37 @@ class MainActivity : AppCompatActivity() {
                 permsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
             }
             locationServicePermissionLauncher.launch(permsToRequest.toTypedArray())
+        }
+    }
+
+    private fun requestBackgroundLocationIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val hasBg = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!hasBg) {
+                backgroundLocationPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                return
+            }
+        }
+        requestBatteryOptimizationExemptionIfNeeded()
+    }
+
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun requestBatteryOptimizationExemptionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val pm = getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                    val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    startActivity(intent)
+                }
+            } catch (e: Exception) {
+                Log.w("MainActivity", "Could not request battery optimization exemption", e)
+            }
         }
     }
 
@@ -320,6 +369,19 @@ class MainActivity : AppCompatActivity() {
                     .placeholder(R.drawable.ic_profile_image_24)
                     .error(R.drawable.ic_edit_profile)
                     .into(bottomSheetBinding.ivUser)
+
+                if (profileModel.companyId.isNotBlank()) {
+                    lifecycleScope.launch {
+                        try {
+                            val companyResp = authApiService.getCompanyById(profileModel.companyId)
+                            val name = companyResp.body()?.data?.companyName.orEmpty().trim()
+                            if (name.isNotBlank()) {
+                                SharedData.companyName = name
+                            }
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
             }
         }
     }

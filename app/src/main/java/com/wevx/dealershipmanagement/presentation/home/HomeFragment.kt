@@ -64,6 +64,10 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
     private var currentSubdistricts: List<SubDistrictModel> = emptyList()
     private var currentAreaList: List<AreaModel> = emptyList()
     private var storeOwnerList: MutableList<StoreOwnerModel> = mutableListOf()
+    private var selectedDivisionId: Int? = null
+    private var selectedDistrictId: Int? = null
+    private var selectedSubDistrictId: Int? = null
+    private var selectedAreaId: Int? = null
 
     private val multiplePermissionList = arrayListOf(
         Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
@@ -84,6 +88,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
         observeSubDistricts()
         observeAreas()
         observeStoreOwners()
+        observeStoreDelete()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -97,6 +102,18 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
         disableSpinner(binding.spinnerSubdistrict)
         disableSpinner(binding.spinnerArea)
         divisionViewModel.getDivisions()
+
+        findNavController().currentBackStackEntry
+            ?.savedStateHandle
+            ?.getLiveData<Boolean>("store_updated")
+            ?.observe(viewLifecycleOwner) { updated ->
+                if (updated == true) {
+                    findNavController().currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("store_updated", false)
+                    refreshCurrentAreaStores()
+                }
+            }
     }
 
     private fun setupRecyclerView() {
@@ -258,9 +275,19 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
                     disableSpinner(binding.spinnerArea)
                     clearStoreList(showEmptyMessage = false)
 
-                    if (position == 0) return
+                    if (position == 0) {
+                        selectedDivisionId = null
+                        selectedDistrictId = null
+                        selectedSubDistrictId = null
+                        selectedAreaId = null
+                        return
+                    }
 
                     val divisionId = currentDivisions[position - 1].divisionId
+                    selectedDivisionId = divisionId
+                    selectedDistrictId = null
+                    selectedSubDistrictId = null
+                    selectedAreaId = null
                     districtViewModel.getDistrict(divisionId)
                 }
 
@@ -326,13 +353,21 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
                                 disableSpinner(binding.spinnerArea)
                                 clearStoreList(showEmptyMessage = false)
 
-                                if (position == 0) return
+                                if (position == 0) {
+                                    selectedDistrictId = null
+                                    selectedSubDistrictId = null
+                                    selectedAreaId = null
+                                    return
+                                }
 
-                                val selectedDistrictId =
+                                val districtId =
                                     currentDistricts[position - 1].disNo
+                                selectedDistrictId = districtId
+                                selectedSubDistrictId = null
+                                selectedAreaId = null
 
                                 subDistrictViewModel.getSubDistrict(
-                                    selectedDistrictId
+                                    districtId
                                 )
                             }
 
@@ -396,12 +431,18 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
                                 disableSpinner(binding.spinnerArea)
                                 clearStoreList(showEmptyMessage = false)
 
-                                if (position == 0) return
+                                if (position == 0) {
+                                    selectedSubDistrictId = null
+                                    selectedAreaId = null
+                                    return
+                                }
 
-                                val selectedSubDistrictId =
+                                val subDistrictId =
                                     currentSubdistricts[position - 1].subDisNo
+                                selectedSubDistrictId = subDistrictId
+                                selectedAreaId = null
 
-                                areaViewModel.getArea(selectedSubDistrictId)
+                                areaViewModel.getArea(subDistrictId)
                             }
 
                             override fun onNothingSelected(
@@ -455,17 +496,16 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
                                 id: Long
                             ) {
                                 if (position == 0) {
+                                    selectedAreaId = null
                                     clearStoreList(showEmptyMessage = false)
                                     return
                                 }
 
-                                val selectedAreaId =
-                                    currentAreaList[position - 1].areaNo
+                                val areaId = currentAreaList[position - 1].areaNo
+                                selectedAreaId = areaId
 
                                 // Fetch store owners using the actual area ID
-                                storeOwnerViewModel.getStoreOwnerByArea(
-                                    selectedAreaId
-                                )
+                                storeOwnerViewModel.getStoreOwnerByArea(areaId)
                             }
 
                             override fun onNothingSelected(
@@ -530,12 +570,68 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(FragmentHomeBinding::infl
         findNavController().navigate(action)
     }
 
-    override fun editClickListener(storeOwnerModel: StoreOwnerModel) {
+    private fun observeStoreDelete() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            storeOwnerViewModel.deleteStoreState.collect { state ->
+                if (state.loading) {
+                    loading.show()
+                }
+                if (state.successMessage != null) {
+                    loading.dismiss()
+                    Toast.makeText(requireContext(), state.successMessage, Toast.LENGTH_SHORT).show()
+                    storeOwnerViewModel.resetDeleteState()
+                    refreshCurrentAreaStores()
+                }
+                if (state.error != null) {
+                    loading.dismiss()
+                    Toast.makeText(requireContext(), state.error, Toast.LENGTH_SHORT).show()
+                    storeOwnerViewModel.resetDeleteState()
+                }
+            }
+        }
+    }
 
+    private fun refreshCurrentAreaStores() {
+        selectedAreaId?.let { areaId ->
+            storeOwnerViewModel.getStoreOwnerByArea(areaId)
+        }
+    }
+
+    override fun editClickListener(storeOwnerModel: StoreOwnerModel) {
+        if (storeOwnerModel.id.isBlank()) {
+            Toast.makeText(requireContext(), "Invalid store ID", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val action = HomeFragmentDirections.actionHomeFragmentToAddCustomerFragment(
+            storeToEdit = storeOwnerModel,
+            divisionId = selectedDivisionId ?: -1,
+            districtId = selectedDistrictId ?: -1,
+            subDistrictId = selectedSubDistrictId ?: storeOwnerModel.subDisNo
+        )
+        findNavController().navigate(action)
     }
 
     override fun deleteClickListener(storeOwnerModel: StoreOwnerModel) {
+        if (storeOwnerModel.id.isBlank()) {
+            Toast.makeText(requireContext(), "Invalid store ID", Toast.LENGTH_SHORT).show()
+            return
+        }
 
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Delete Store")
+            .setMessage("Are you sure you want to delete \"${storeOwnerModel.storeName}\"? This action cannot be undone.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ ->
+                storeOwnerViewModel.deleteStore(storeOwnerModel.id)
+            }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                ?.setTextColor(ContextCompat.getColor(requireContext(), R.color.danger_red))
+        }
+        dialog.show()
     }
 
     private fun checkMultiplePermission() {

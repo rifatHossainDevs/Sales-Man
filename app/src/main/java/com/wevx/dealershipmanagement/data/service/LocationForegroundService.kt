@@ -40,9 +40,13 @@ import com.wevx.dealershipmanagement.utils.TokenManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import com.wevx.dealershipmanagement.data.receiver.NetworkChangeReceiver
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,6 +66,11 @@ class LocationForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var heartbeatJob: Job? = null
+    @Volatile
+    private var lastLocationProcessedAtMs: Long = 0L
+    @Volatile
+    private var isExplicitStop: Boolean = false
     private val CHANNEL_ID = "SalesmanLocationChannel"
     private val NOTIFICATION_ID = 1001
 
@@ -69,10 +78,12 @@ class LocationForegroundService : Service() {
     // Backend automatically records RoutePoint breadcrumbs every 5-10 minutes during working hours (9 AM - 6 PM BD time).
     private val LIVE_UPDATE_INTERVAL_MS = 30 * 1000L
     private val FASTEST_INTERVAL_MS = 15 * 1000L
+    private val HEARTBEAT_CHECK_INTERVAL_MS = 60 * 1000L
 
     companion object {
         const val ACTION_START_TRACKING = "com.wevx.dealershipmanagement.action.START_TRACKING"
         const val ACTION_STOP_TRACKING = "com.wevx.dealershipmanagement.action.STOP_TRACKING"
+        const val ACTION_RESTART_TRACKING = "com.wevx.dealershipmanagement.action.RESTART_TRACKING"
 
         fun startService(context: Context) {
             val token = TokenManager(context.applicationContext).getAccessToken()
@@ -154,6 +165,55 @@ class LocationForegroundService : Service() {
 
         registerNetworkCallback()
         setupLocationUpdates()
+        startPeriodicLocationHeartbeat()
+    }
+
+    /**
+     * Fallback heartbeat every 60 seconds so that even when the app is minimized/closed or the device
+     * is stationary with screen locked, location updates continue reliably and 5-minute route history
+     * points are recorded throughout working hours (9:00 AM - 6:00 PM BD time).
+     */
+    private fun startPeriodicLocationHeartbeat() {
+        heartbeatJob?.cancel()
+        heartbeatJob = serviceScope.launch {
+            while (isActive && !isExplicitStop) {
+                delay(HEARTBEAT_CHECK_INTERVAL_MS)
+                val elapsedSinceLast = System.currentTimeMillis() - lastLocationProcessedAtMs
+                if (elapsedSinceLast >= LIVE_UPDATE_INTERVAL_MS) {
+                    requestImmediateLocationCheck()
+                }
+            }
+        }
+    }
+
+    private fun requestImmediateLocationCheck() {
+        try {
+            fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnSuccessListener { loc ->
+                    if (loc != null) {
+                        handleNewLocation(loc.latitude, loc.longitude)
+                    } else {
+                        fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
+                            if (lastLoc != null) {
+                                handleNewLocation(lastLoc.latitude, lastLoc.longitude)
+                            } else {
+                                val cached = offlineStorage.getLastKnownLocation()
+                                if (cached != null) {
+                                    handleNewLocation(cached.first, cached.second)
+                                }
+                            }
+                        }
+                    }
+                }
+                .addOnFailureListener {
+                    val cached = offlineStorage.getLastKnownLocation()
+                    if (cached != null) {
+                        handleNewLocation(cached.first, cached.second)
+                    }
+                }
+        } catch (e: SecurityException) {
+            Log.e("LocationService", "Missing location permission during heartbeat check", e)
+        }
     }
 
     private fun acquireWakeLock() {
@@ -242,6 +302,7 @@ class LocationForegroundService : Service() {
 
     private fun handleNewLocation(lat: Double, lng: Double) {
         val nowMs = System.currentTimeMillis()
+        lastLocationProcessedAtMs = nowMs
         val timestampIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("UTC")
         }.format(Date(nowMs))
@@ -356,10 +417,52 @@ class LocationForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP_TRACKING) {
+            isExplicitStop = true
+            heartbeatJob?.cancel()
             stopSelf()
             return START_NOT_STICKY
         }
+        isExplicitStop = false
+        if (heartbeatJob?.isActive != true) {
+            startPeriodicLocationHeartbeat()
+        }
+        requestImmediateLocationCheck()
         return START_STICKY
+    }
+
+    private fun scheduleServiceWatchdogRestart() {
+        if (isExplicitStop) return
+        val token = TokenManager(applicationContext).getAccessToken()
+        if (token.isNullOrBlank()) return
+
+        try {
+            val broadcastIntent = Intent(applicationContext, NetworkChangeReceiver::class.java).apply {
+                action = ACTION_RESTART_TRACKING
+            }
+            val broadcastPending = PendingIntent.getBroadcast(
+                applicationContext,
+                1003,
+                broadcastIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val triggerAt = SystemClock.elapsedRealtime() + 3000L
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    broadcastPending
+                )
+            } else {
+                alarmManager.set(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    broadcastPending
+                )
+            }
+        } catch (e: Exception) {
+            Log.e("LocationService", "Failed to schedule watchdog restart", e)
+        }
     }
 
     /**
@@ -368,41 +471,11 @@ class LocationForegroundService : Service() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        val token = TokenManager(applicationContext).getAccessToken()
-        if (!token.isNullOrBlank()) {
-            try {
-                val restartIntent = Intent(applicationContext, LocationForegroundService::class.java).apply {
-                    setPackage(packageName)
-                    action = ACTION_START_TRACKING
-                }
-                val pendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    PendingIntent.getForegroundService(
-                        applicationContext,
-                        1002,
-                        restartIntent,
-                        PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                } else {
-                    PendingIntent.getService(
-                        applicationContext,
-                        1002,
-                        restartIntent,
-                        PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                }
-                val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                alarmManager.set(
-                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                    SystemClock.elapsedRealtime() + 3000L,
-                    pendingIntent
-                )
-            } catch (e: Exception) {
-                Log.e("LocationService", "Failed to schedule restart in onTaskRemoved", e)
-            }
-        }
+        scheduleServiceWatchdogRestart()
     }
 
     override fun onDestroy() {
+        heartbeatJob?.cancel()
         try {
             if (::locationCallback.isInitialized) {
                 fusedLocationClient.removeLocationUpdates(locationCallback)
@@ -420,6 +493,9 @@ class LocationForegroundService : Service() {
         } catch (_: Exception) {}
 
         serviceScope.cancel()
+        if (!isExplicitStop) {
+            scheduleServiceWatchdogRestart()
+        }
         super.onDestroy()
     }
 

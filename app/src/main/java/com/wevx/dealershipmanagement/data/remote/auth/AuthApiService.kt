@@ -13,6 +13,7 @@ import com.wevx.dealershipmanagement.data.dto.authDto.registrationDto.RequestReg
 import com.wevx.dealershipmanagement.data.dto.authDto.registrationDto.ResponseRegistrationDTO
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.RequestUpdateProfile
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.ResponseUpdateProfileDto
+import com.google.gson.annotations.SerializedName
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
@@ -22,6 +23,36 @@ import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Part
+import retrofit2.http.Path
+
+data class CompanyDataDTO(
+    @SerializedName("_id")
+    val id: String? = null,
+    @SerializedName("companyCode")
+    val companyCode: String? = null,
+    @SerializedName("companyName")
+    val companyName: String? = null,
+    @SerializedName("createdAt")
+    val createdAt: String? = null
+)
+
+data class ResponseCompanyDTO(
+    @SerializedName("statusCode")
+    val statusCode: Int? = null,
+    @SerializedName("success")
+    val success: Boolean? = null,
+    @SerializedName("data")
+    val data: CompanyDataDTO? = null
+)
+
+data class ResponseAllCompaniesDTO(
+    @SerializedName("statusCode")
+    val statusCode: Int? = null,
+    @SerializedName("success")
+    val success: Boolean? = null,
+    @SerializedName("data")
+    val data: List<CompanyDataDTO>? = null
+)
 
 interface AuthApiService {
 
@@ -59,5 +90,11 @@ interface AuthApiService {
         @Part avatar: MultipartBody.Part
     ): Response<ResponseChangeProfileImage>
 
+    @GET("companies/get-company/{id}")
+    suspend fun getCompanyById(
+        @Path("id") companyId: String
+    ): Response<ResponseCompanyDTO>
 
+    @GET("companies/get-all-companies")
+    suspend fun getAllCompanies(): Response<ResponseAllCompaniesDTO>
 }

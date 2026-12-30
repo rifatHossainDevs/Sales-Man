@@ -14,6 +14,7 @@ import com.wevx.dealershipmanagement.data.dto.authDto.registrationDto.ResponseRe
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.RequestUpdateProfile
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.ResponseUpdateProfileDto
 import com.wevx.dealershipmanagement.data.remote.auth.AuthApiService
+import com.wevx.dealershipmanagement.data.remote.auth.ResponseAllCompaniesDTO
 import com.wevx.dealershipmanagement.domain.repository.auth.AuthRepository
 import com.wevx.dealershipmanagement.utils.toImagePart
 import jakarta.inject.Inject
@@ -67,5 +68,8 @@ class AuthRepositoryImpl @Inject constructor(
         return authApiService.changeProfileImage(token = token, avatarFile.toImagePart("avatar"))
     }
 
+    override suspend fun getAllCompanies(): Response<ResponseAllCompaniesDTO> {
+        return authApiService.getAllCompanies()
+    }
 
 }

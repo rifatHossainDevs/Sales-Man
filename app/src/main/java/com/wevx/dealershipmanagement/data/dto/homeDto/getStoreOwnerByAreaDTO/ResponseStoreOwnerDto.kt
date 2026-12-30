@@ -40,6 +40,8 @@ data class ResponseStoreOwnerDto(
         val storeOwnerName: String? = null,
         @SerializedName("storePictures")
         val storePictures: String? = null,
+        @SerializedName("subDisNo")
+        val subDisNo: Int? = null,
         @SerializedName("updatedAt")
         val updatedAt: String? = null,
         @SerializedName("userId")
@@ -56,10 +58,11 @@ fun ResponseStoreOwnerDto.Data.toStoreOwnerModel():  StoreOwnerModel{
         storeOwnerName = this.storeOwnerName ?: "",
         phone = this.phone ?: "",
         storeOwnerAvatar = this.avatar ?: "",
-        storeName = this.storeName ?: "",
+        storeName = (this.storeName ?: "").uppercase(),
         storeImg = this.storePictures ?: "",
         coordinates = coordinates,
         areaNo = this.areaNo ?: 0,
+        subDisNo = this.subDisNo ?: 0,
         address = this.address ?: ""
     )
 }

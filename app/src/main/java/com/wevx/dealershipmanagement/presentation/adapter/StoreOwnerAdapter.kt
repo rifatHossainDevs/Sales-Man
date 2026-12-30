@@ -36,7 +36,7 @@ class StoreOwnerAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val storeOwner = storeOwners[position]
         holder.binding.apply {
-            tvShopName.text = storeOwner.storeName
+            tvShopName.text = storeOwner.storeName.uppercase()
             tvOwner.text = storeOwner.storeOwnerName
             tvPhone.text = if (storeOwner.phone.isNotBlank()) "📞 ${storeOwner.phone}" else "No phone"
             tvAddress.text = storeOwner.address
@@ -52,13 +52,13 @@ class StoreOwnerAdapter(
                 listener.selectCustomer(storeOwner.userId, storeOwner.id)
             }
 
-            /*ivEdit.setOnClickListener {
+            ivEdit.setOnClickListener {
                 listener.editClickListener(storeOwner)
             }
 
             ivDelete.setOnClickListener {
                 listener.deleteClickListener(storeOwner)
-            }*/
+            }
         }
     }
 

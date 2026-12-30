@@ -373,11 +373,50 @@
 
             </LinearLayout>
 
+            <LinearLayout
+                android:id="@+id/layout_gps_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:background="@drawable/bg_input_rounded"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/_10sdp"
+                android:paddingVertical="@dimen/_7sdp"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/spinner_subDistrict_area">
+
+                <TextView
+                    android:id="@+id/tv_gps_coordinates"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/poppins"
+                    android:text="GPS: Fetching location..."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/_10ssp" />
+
+                <TextView
+                    android:id="@+id/btn_refresh_gps"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_soft"
+                    android:backgroundTint="@color/primary_soft"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/poppins_semibold"
+                    android:paddingHorizontal="@dimen/_8sdp"
+                    android:paddingVertical="@dimen/_4sdp"
+                    android:text="Refresh GPS"
+                    android:textColor="@color/primary"
+                    android:textSize="@dimen/_9ssp" />
+            </LinearLayout>
+
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btn_create_customer"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_42sdp"
-                android:layout_marginTop="@dimen/_18sdp"
+                android:layout_marginTop="@dimen/_14sdp"
                 android:background="@drawable/btn_create_account"
                 android:backgroundTint="@color/secondary"
                 android:fontFamily="@font/poppins_semibold"
@@ -386,7 +425,7 @@
                 android:textColor="@color/white"
                 android:textSize="@dimen/_13ssp"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/spinner_subDistrict_area" />
+                app:layout_constraintTop_toBottomOf="@id/layout_gps_row" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>

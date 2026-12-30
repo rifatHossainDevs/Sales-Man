@@ -6,6 +6,7 @@ data class StoreOwnerByIdModel(
     val storeOwnerName: String,
     val phone: String,
     val storeOwnerAvatar: String,
+    val storeImg: String = "",
     val storeName: String,
     val coordinates: Coordinates,
     val areaNo: Int,

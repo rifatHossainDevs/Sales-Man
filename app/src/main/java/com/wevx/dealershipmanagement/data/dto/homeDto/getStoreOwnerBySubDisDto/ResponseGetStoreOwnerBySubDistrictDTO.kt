@@ -61,7 +61,7 @@ fun ResponseGetStoreOwnerBySubDistrictDTO.Data.toStoreOwnerModel():  StoreOwnerM
         storeOwnerName = this.storeOwnerName ?: "",
         phone = this.phone ?: "",
         storeOwnerAvatar = this.avatar ?: "",
-        storeName = this.storeName ?: "",
+        storeName = (this.storeName ?: "").uppercase(),
         storeImg = this.storePictures ?: "",
         coordinates = coordinates,
         areaNo = this.areaNo ?: 0,

@@ -24,12 +24,8 @@ class NetworkChangeReceiver : BroadcastReceiver() {
     lateinit var gpsApiService: GpsApiService
 
     override fun onReceive(context: Context, intent: Intent?) {
-        // If phone just booted up or app was updated while salesman is logged in, restart tracking service
-        if (intent?.action == Intent.ACTION_BOOT_COMPLETED ||
-            intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        ) {
-            LocationForegroundService.startService(context)
-        }
+        // Always ensure LocationForegroundService is running whenever device boots, unlocks, reconnects, or watchdog fires
+        LocationForegroundService.startService(context)
 
         if (isNetworkConnected(context)) {
             Log.d("NetworkReceiver", "Device came online! Checking for offline GPS queue...")

@@ -15,6 +15,7 @@ class CompleteOrderAdapter(val completeOrders: List<PendingAndCompleteOrderModel
 
     interface CompleteHandleClickListener{
         fun selectCompleteOrder(completeOrderid: String)
+        fun viewCompleteOrderInvoice(completeOrderId: String)
     }
 
     override fun onCreateViewHolder(
@@ -56,7 +57,7 @@ class CompleteOrderAdapter(val completeOrders: List<PendingAndCompleteOrderModel
                     listener.selectCompleteOrder(item.id)
                 }
                 btnViewInvoice.setOnClickListener {
-                    listener.selectCompleteOrder(item.id)
+                    listener.viewCompleteOrderInvoice(item.id)
                 }
 
             }

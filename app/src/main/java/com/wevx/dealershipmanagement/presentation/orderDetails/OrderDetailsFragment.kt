@@ -186,13 +186,15 @@ class OrderDetailsFragment :
             storeOwnerState.data?.let { data ->
                 loading.dismiss()
                 binding.apply {
-                    tvStoreName.text = data.storeName
+                    tvStoreName.text = data.storeName.uppercase()
                     tvOwnerName.text = data.storeOwnerName
+                    tvStorePhone.text = if (data.phone.isNotBlank()) "📞 ${data.phone}" else "📞 N/A"
                     tvAddress.text = data.address
+                    val imageUrl = data.storeImg.ifBlank { data.storeOwnerAvatar }
                     Glide.with(requireContext())
-                        .load(data.storeOwnerAvatar.replace("http://", "https://"))
-                        .placeholder(R.drawable.ic_profile_image_24)
-                        .error(R.drawable.ic_edit_profile)
+                        .load(imageUrl.replace("http://", "https://"))
+                        .placeholder(R.drawable.ic_store_24)
+                        .error(R.drawable.ic_store_24)
                         .into(ivStoreOwner)
                 }
             }

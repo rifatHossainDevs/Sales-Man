@@ -1,23 +1,19 @@
 package com.wevx.dealershipmanagement.data.dto.store.deleteStoreDto
 
-
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import androidx.annotation.Keep
+import com.google.gson.annotations.SerializedName
 
 @Keep
-@Serializable
 data class ResponseDeleteStoreDTO(
-    @SerialName("data")
-    val `data`: Data? = null,
-    @SerialName("message")
+    @SerializedName("data")
+    val data: Data? = null,
+    @SerializedName("message")
     val message: String? = null,
-    @SerialName("statusCode")
+    @SerializedName("statusCode")
     val statusCode: Int? = null,
-    @SerialName("success")
+    @SerializedName("success")
     val success: Boolean? = null
-){
+) {
     @Keep
-    @Serializable
     class Data
 }

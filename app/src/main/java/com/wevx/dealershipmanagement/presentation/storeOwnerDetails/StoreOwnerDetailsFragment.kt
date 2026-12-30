@@ -15,6 +15,8 @@ import com.wevx.dealershipmanagement.presentation.adapter.CompleteOrderAdapter
 import com.wevx.dealershipmanagement.presentation.adapter.PendingOrderAdapter
 import com.wevx.dealershipmanagement.presentation.order.completeOrder.CompleteOrderViewModel
 import com.wevx.dealershipmanagement.presentation.order.pendingOrder.PendingOrderViewModel
+import com.wevx.dealershipmanagement.presentation.orderDetails.OrderDetailsViewModel
+import com.wevx.dealershipmanagement.utils.InvoiceDialogHelper
 import com.wevx.dealershipmanagement.utils.collectInLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -28,6 +30,9 @@ class StoreOwnerDetailsFragment : BaseFragment<FragmentStoreOwnerDetailsBinding>
     private lateinit var pendingOrderAdapter: PendingOrderAdapter
     private lateinit var completeOrderAdapter: CompleteOrderAdapter
     private val storeOwnerByIdViewModel: GetStoreByIdViewModel by viewModels()
+    private val orderDetailsViewModel: OrderDetailsViewModel by viewModels()
+    private var pendingInvoiceOrderId: String? = null
+    private var currentStoreName: String = ""
     lateinit var customerId: String
     private val args: StoreOwnerDetailsFragmentArgs by navArgs()
 
@@ -66,6 +71,34 @@ class StoreOwnerDetailsFragment : BaseFragment<FragmentStoreOwnerDetailsBinding>
         pendingOderObserver()
         completeOderObserver()
         storeOwnerByIdObserver()
+        invoiceDetailsObserver()
+    }
+
+    private fun invoiceDetailsObserver() {
+        orderDetailsViewModel.orderDetailsStateDemo.collectInLifecycle(viewLifecycleOwner) { state ->
+            val targetId = pendingInvoiceOrderId ?: return@collectInLifecycle
+            if (state.loading) {
+                loading.show()
+                return@collectInLifecycle
+            }
+            loading.dismiss()
+            state.error?.let {
+                pendingInvoiceOrderId = null
+                Toast.makeText(requireContext(), "Unable to load invoice: $it", Toast.LENGTH_SHORT).show()
+            }
+            state.data?.data?.let { orderData ->
+                if (orderData.id == targetId || orderData.invoiceNumber != null) {
+                    pendingInvoiceOrderId = null
+                    InvoiceDialogHelper.showInvoiceDialog(
+                        context = requireContext(),
+                        order = orderData,
+                        storeDisplayName = currentStoreName
+                    ) {
+                        selectPendingOrder(targetId)
+                    }
+                }
+            }
+        }
     }
 
     @SuppressLint("SetTextI18n")
@@ -134,15 +167,17 @@ class StoreOwnerDetailsFragment : BaseFragment<FragmentStoreOwnerDetailsBinding>
             }
 
             storeOwnerByIdState.data?.let {
+                currentStoreName = it.storeName.uppercase()
                 binding.apply {
-                    tvStoreName.text = it.storeName
+                    tvStoreName.text = it.storeName.uppercase()
                     tvOwnerName.text = it.storeOwnerName
                     tvStorePhone.text = if (it.phone.isNotBlank()) "📞 ${it.phone}" else "📞 N/A"
                     tvAddress.text = it.address
+                    val imageUrl = it.storeImg.ifBlank { it.storeOwnerAvatar }
                     Glide.with(requireContext())
-                        .load(it.storeOwnerAvatar.replace("http://", "https://"))
-                        .placeholder(R.drawable.ic_profile_image_24)
-                        .error(R.drawable.ic_edit_profile)
+                        .load(imageUrl.replace("http://", "https://"))
+                        .placeholder(R.drawable.ic_store_24)
+                        .error(R.drawable.ic_store_24)
                         .into(ivStoreOwner)
                 }
             }
@@ -157,11 +192,21 @@ class StoreOwnerDetailsFragment : BaseFragment<FragmentStoreOwnerDetailsBinding>
         findNavController().navigate(action)
     }
 
+    override fun viewPendingOrderInvoice(pendingOrderId: String) {
+        pendingInvoiceOrderId = pendingOrderId
+        orderDetailsViewModel.getOderDetailsDEMO(pendingOrderId)
+    }
+
     override fun selectCompleteOrder(completeOrderid: String) {
         val action =
             StoreOwnerDetailsFragmentDirections.actionStoreOwnerDetailsFragmentToOrderDetailsFragment(
                 completeOrderid, customerId
             )
         findNavController().navigate(action)
+    }
+
+    override fun viewCompleteOrderInvoice(completeOrderId: String) {
+        pendingInvoiceOrderId = completeOrderId
+        orderDetailsViewModel.getOderDetailsDEMO(completeOrderId)
     }
 }

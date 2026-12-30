@@ -51,10 +51,12 @@
                     android:id="@+id/txtReceiptPreview"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="top|center_horizontal"
+                    android:layout_gravity="top|start"
+                    android:paddingHorizontal="@dimen/_8sdp"
                     android:paddingVertical="@dimen/_6sdp"
                     android:textColor="@color/text_primary"
-                    android:textIsSelectable="true" />
+                    android:textIsSelectable="true"
+                    android:textSize="12sp" />
             </HorizontalScrollView>
         </ScrollView>
     </androidx.cardview.widget.CardView>

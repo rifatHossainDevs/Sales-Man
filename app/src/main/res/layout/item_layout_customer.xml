@@ -25,8 +25,8 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="@dimen/_6sdp"
-            android:paddingBottom="@dimen/_4sdp"
+            android:paddingHorizontal="@dimen/_8sdp"
+            android:paddingVertical="@dimen/_8sdp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/view_accent_bar"
@@ -80,13 +80,14 @@
                 android:id="@+id/tv_owner"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/poppins_medium"
                 android:maxLines="1"
                 android:text="MD Khalid Hasan Jibon"
                 android:textColor="@color/secondary"
                 android:textSize="@dimen/_10ssp"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/action_buttons"
                 app:layout_constraintStart_toStartOf="@id/tv_shop_name"
                 app:layout_constraintTop_toBottomOf="@id/tv_shop_name" />
 
@@ -94,13 +95,14 @@
                 android:id="@+id/tv_phone"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/poppins_medium"
                 android:maxLines="1"
                 android:text="01700000000"
                 android:textColor="@color/primary"
                 android:textSize="@dimen/_9ssp"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/action_buttons"
                 app:layout_constraintStart_toStartOf="@id/tv_owner"
                 app:layout_constraintTop_toBottomOf="@id/tv_owner" />
 
@@ -109,15 +111,54 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginEnd="@dimen/_6sdp"
                 android:ellipsize="end"
                 android:fontFamily="@font/poppins"
                 android:maxLines="2"
                 android:text="Shop address"
                 android:textColor="@color/text_secondary"
                 android:textSize="@dimen/_9ssp"
-                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/action_buttons"
                 app:layout_constraintStart_toStartOf="@id/tv_phone"
                 app:layout_constraintTop_toBottomOf="@id/tv_phone" />
+
+            <LinearLayout
+                android:id="@+id/action_buttons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <ImageView
+                    android:id="@+id/iv_edit"
+                    android:layout_width="@dimen/_26sdp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginEnd="@dimen/_5sdp"
+                    android:background="@drawable/bg_pill_soft"
+                    android:backgroundTint="@color/secondary_soft"
+                    android:clickable="true"
+                    android:contentDescription="Edit store"
+                    android:focusable="true"
+                    android:padding="@dimen/_6sdp"
+                    android:src="@drawable/ic_edit_24"
+                    app:tint="@color/secondary" />
+
+                <ImageView
+                    android:id="@+id/iv_delete"
+                    android:layout_width="@dimen/_26sdp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:background="@drawable/bg_pill_soft"
+                    android:backgroundTint="@color/danger_soft"
+                    android:clickable="true"
+                    android:contentDescription="Delete store"
+                    android:focusable="true"
+                    android:padding="@dimen/_6sdp"
+                    android:src="@drawable/ic_delete_24"
+                    app:tint="@color/danger_red" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

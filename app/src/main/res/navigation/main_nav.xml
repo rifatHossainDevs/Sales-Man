@@ -69,6 +69,23 @@
         android:name="com.wevx.dealershipmanagement.presentation.addCustomer.AddCustomerFragment"
         android:label="fragment_add_customer"
         tools:layout="@layout/fragment_add_customer">
+        <argument
+            android:name="storeToEdit"
+            app:argType="com.wevx.dealershipmanagement.domain.models.StoreOwnerModel"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="divisionId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <argument
+            android:name="districtId"
+            app:argType="integer"
+            android:defaultValue="-1" />
+        <argument
+            android:name="subDistrictId"
+            app:argType="integer"
+            android:defaultValue="-1" />
         <action
             android:id="@+id/action_addCustomerFragment_to_homeFragment"
             app:destination="@id/homeFragment" />

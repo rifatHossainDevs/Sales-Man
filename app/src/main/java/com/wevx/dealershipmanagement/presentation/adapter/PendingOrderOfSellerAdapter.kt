@@ -15,6 +15,7 @@ class PendingOrderOfSellerAdapter(
 
     interface SellerPendingOrderHandleClickListener {
         fun selectPendingOrder(pendingOderId: String, customerId: String)
+        fun viewSellerOrderInvoice(orderId: String, customerId: String)
     }
 
     override fun onCreateViewHolder(
@@ -50,7 +51,7 @@ class PendingOrderOfSellerAdapter(
                 tvTotal.text = "৳${order.total}"
 
                 btnViewInvoice.setOnClickListener {
-                    listener.selectPendingOrder(order.id, order.customerId)
+                    listener.viewSellerOrderInvoice(order.id, order.customerId)
                 }
 
                 root.setOnClickListener {

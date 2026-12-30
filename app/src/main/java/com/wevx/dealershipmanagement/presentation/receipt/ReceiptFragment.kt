@@ -107,7 +107,7 @@ class ReceiptFragment : BaseFragment<FragmentReceiptBinding>(FragmentReceiptBind
             storeByIdState.data?.let {
                 loading.dismiss()
                 if (it.storeName.isNotBlank()) {
-                    storeName = it.storeName
+                    storeName = it.storeName.uppercase()
                 }
                 if (it.address.isNotBlank()) {
                     customerAddress = it.address
@@ -345,7 +345,8 @@ class ReceiptFragment : BaseFragment<FragmentReceiptBinding>(FragmentReceiptBind
         var total = 0.0
 
         // Header
-        sb.appendLine(centerText("DEALERSHIP MANAGEMENT", lineWidth))
+        val companyHeader = SharedData.companyName.ifBlank { "DEALERSHIP MANAGEMENT" }.uppercase()
+        sb.appendLine(centerText(companyHeader, lineWidth))
         sb.appendLine(centerText("Sales Receipt", lineWidth))
         sb.appendLine()
         val displayAddress = if (customerAddress.length > 26) {
@@ -354,10 +355,11 @@ class ReceiptFragment : BaseFragment<FragmentReceiptBinding>(FragmentReceiptBind
             customerAddress
         }
 
-        val displayStoreName = if (storeName.length > 26) {
-            storeName.take(25) + "..."
+        val upperStoreName = storeName.uppercase()
+        val displayStoreName = if (upperStoreName.length > 26) {
+            upperStoreName.take(25) + "..."
         } else {
-            storeName
+            upperStoreName
         }
 
         val displaySalesmanName = if (salesmanName.length > 26) {
@@ -401,9 +403,14 @@ class ReceiptFragment : BaseFragment<FragmentReceiptBinding>(FragmentReceiptBind
             )
         }
 
-        // Footer with Total
+        // Footer with Subtotal, VAT (15%) & Grand Total
+        val vatAmount = total * 0.15
+        val grandTotal = total + vatAmount
         sb.appendLine(dashLine)
-        sb.appendLine(String.format("%-30s %10s", "TOTAL:", "৳${"%.2f".format(total)}"))
+        sb.appendLine(String.format("%-30s %10s", "SUBTOTAL:", "৳${"%.2f".format(total)}"))
+        sb.appendLine(String.format("%-30s %10s", "VAT (15%):", "৳${"%.2f".format(vatAmount)}"))
+        sb.appendLine(dashLine)
+        sb.appendLine(String.format("%-30s %10s", "TOTAL:", "৳${"%.2f".format(grandTotal)}"))
         sb.appendLine()
         sb.appendLine(centerText("Thank you for your purchase!", lineWidth))
 

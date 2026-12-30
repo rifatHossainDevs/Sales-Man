@@ -108,7 +108,7 @@ class RegistrationFragment :
                         password = password,
                         nidNumber = nid,
                         userType = "seller",
-                        companyId = "6af42ec8c386c8caa6ea66c1"
+                        companyId = companyId.trim().uppercase()
                     )
                     registrationViewModel.registrationUser(requestRegistration)
 
@@ -225,6 +225,11 @@ class RegistrationFragment :
 
         if (companyId.isBlank()) {
             binding.etCompanyIdLayout.error = "This field must be filled"
+            return false
+        }
+        val dlrPattern = Regex("^DLR\\d{6}$", RegexOption.IGNORE_CASE)
+        if (!dlrPattern.matches(companyId.trim())) {
+            binding.etCompanyIdLayout.error = "Invalid Company ID format (e.g. DLR962486)"
             return false
         }
 

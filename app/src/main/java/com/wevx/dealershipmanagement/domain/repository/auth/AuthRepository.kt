@@ -13,6 +13,7 @@ import com.wevx.dealershipmanagement.data.dto.authDto.registrationDto.RequestReg
 import com.wevx.dealershipmanagement.data.dto.authDto.registrationDto.ResponseRegistrationDTO
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.RequestUpdateProfile
 import com.wevx.dealershipmanagement.data.dto.authDto.updateProfileDto.ResponseUpdateProfileDto
+import com.wevx.dealershipmanagement.data.remote.auth.ResponseAllCompaniesDTO
 import retrofit2.Response
 import java.io.File
 
@@ -42,5 +43,7 @@ interface AuthRepository {
         avatarFile: File,
         token: String
     ): Response<ResponseChangeProfileImage>
+
+    suspend fun getAllCompanies(): Response<ResponseAllCompaniesDTO>
 
 }

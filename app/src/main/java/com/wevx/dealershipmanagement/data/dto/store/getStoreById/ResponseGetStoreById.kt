@@ -62,7 +62,8 @@ fun ResponseGetStoreById.Data.toStoreOwnerById():  StoreOwnerByIdModel{
         storeOwnerName = this.storeOwnerName ?: "",
         phone = this.phone ?: "",
         storeOwnerAvatar = this.avatar ?: "",
-        storeName = this.storeName ?: "",
+        storeImg = this.storePictures ?: "",
+        storeName = (this.storeName ?: "").uppercase(),
         coordinates = Coordinates(
             this.coordinates?.getOrNull(0)?.toDoubleOrNull() ?: 0.0,
             this.coordinates?.getOrNull(1)?.toDoubleOrNull() ?: 0.0

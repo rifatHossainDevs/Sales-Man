@@ -91,4 +91,8 @@ class PaymentCollectionFragment : BaseFragment<FragmentPaymentCollectionBinding>
             )
         findNavController().navigate(action)
     }
+
+    override fun viewSellerOrderInvoice(orderId: String, customerId: String) {
+        selectPendingOrder(orderId, customerId)
+    }
 }

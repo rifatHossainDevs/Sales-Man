@@ -13,6 +13,7 @@ class PendingOrderAdapter(val pendingOrders: List<PendingAndCompleteOrderModel>,
 
     interface PendingHandleClickListener{
         fun selectPendingOrder(pendingOderId: String)
+        fun viewPendingOrderInvoice(pendingOrderId: String)
     }
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -54,7 +55,7 @@ class PendingOrderAdapter(val pendingOrders: List<PendingAndCompleteOrderModel>,
                     listener.selectPendingOrder(item.id)
                 }
                 btnViewInvoice.setOnClickListener {
-                    listener.selectPendingOrder(item.id)
+                    listener.viewPendingOrderInvoice(item.id)
                 }
             }
 

@@ -259,18 +259,42 @@ class PaymentFragment : BaseFragment<FragmentPaymentBinding>(FragmentPaymentBind
         val month = calendar.get(Calendar.MONTH)
         val day = calendar.get(Calendar.DAY_OF_MONTH)
 
-        DatePickerDialog(requireContext(), { _, selectedYear, selectedMonth, selectedDay ->
-            calendar.set(selectedYear, selectedMonth, selectedDay)
+        val minCalendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+
+        val dialog = DatePickerDialog(requireContext(), { _, selectedYear, selectedMonth, selectedDay ->
+            val pickedCalendar = Calendar.getInstance().apply {
+                set(selectedYear, selectedMonth, selectedDay, 0, 0, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+
+            if (pickedCalendar.timeInMillis < minCalendar.timeInMillis) {
+                binding.etShipmentDateLayout.error = "Shipment date cannot be before order date"
+                Toast.makeText(
+                    requireContext(),
+                    "Please select a shipment date on or after the order date",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@DatePickerDialog
+            }
 
             val displayFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            selectedDate = displayFormat.format(calendar.time)
+            selectedDate = displayFormat.format(pickedCalendar.time)
             binding.etExpectedShipmentDate.setText(selectedDate)
             binding.etShipmentDateLayout.error = null
 
             val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
             isoFormat.timeZone = TimeZone.getTimeZone("UTC")
-            expectedShipDateIso = isoFormat.format(calendar.time)
-        }, year, month, day).show()
+            expectedShipDateIso = isoFormat.format(pickedCalendar.time)
+        }, year, month, day)
+
+        // Prevent selecting any date before the order date (today)
+        dialog.datePicker.minDate = minCalendar.timeInMillis
+        dialog.show()
     }
 
     private fun checkAllFieldValidity(
